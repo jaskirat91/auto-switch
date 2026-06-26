@@ -1,0 +1,200 @@
+{% set show_sidebar = false %}
+{% extends "base.html" %}
+
+{% block title %}Setup — Provisioning{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-lg mx-auto">
+  <!-- Progress -->
+  <div class="mb-8">
+    <div class="flex items-center justify-between mb-3">
+      {% for i in range(1, 5) %}
+      <div class="flex items-center {% if not loop.last %}flex-1{% endif %}">
+        <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold"
+          style="{% if i < 4 %}background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;{% else %}background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;box-shadow:0 0 16px rgba(99,102,241,0.5);{% endif %}">
+          {% if i < 4 %}
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+          </svg>
+          {% else %}{{ i }}{% endif %}
+        </div>
+        {% if not loop.last %}
+        <div class="flex-1 h-0.5 mx-2" style="background: rgba(99,102,241,0.5);"></div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="flex justify-between text-xs px-1">
+      <span class="text-slate-500">Wi-Fi</span>
+      <span class="text-slate-500">Channels</span>
+      <span class="text-slate-500">Naming</span>
+      <span class="text-indigo-400 font-medium">Provision</span>
+    </div>
+  </div>
+
+  <div class="glass-card p-8">
+    <!-- Wi-Fi Command section -->
+    {% if wifi_ssid %}
+    <div class="mb-6 p-4 rounded-xl" style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2);">
+      <div class="flex items-center gap-2 mb-2">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.143 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>
+        </svg>
+        <span class="text-sm font-medium text-emerald-400">Wi-Fi Command (run manually in terminal)</span>
+      </div>
+      <div class="relative">
+        <code id="nmcli-cmd" class="block text-xs text-slate-300 font-mono bg-black/30 p-3 rounded-lg break-all pr-10">{{ nmcli_cmd }}</code>
+        <button onclick="copyCmd()" class="absolute top-2 right-2 text-slate-400 hover:text-white transition-colors" title="Copy">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Provisioning section -->
+    <div class="text-center mb-6" id="provision-start">
+      <div class="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center"
+           style="background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.2)); border: 1px solid rgba(99,102,241,0.3);">
+        <svg class="w-8 h-8 text-indigo-400" id="provision-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-white mb-2" id="provision-title">Ready to Provision</h1>
+      <p class="text-slate-400 text-sm" id="provision-desc">
+        Click the button below to initialize your relay controller.
+      </p>
+    </div>
+
+    <!-- Progress bar (hidden initially) -->
+    <div id="progress-container" class="hidden mb-6">
+      <div class="flex justify-between text-xs text-slate-400 mb-2">
+        <span id="progress-label">Initializing...</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="w-full h-2 rounded-full overflow-hidden" style="background: rgba(30,41,59,0.8);">
+        <div id="progress-fill" class="progress-bar h-full" style="width: 0%;"></div>
+      </div>
+
+      <!-- Step log -->
+      <div id="step-log" class="mt-4 space-y-2 text-sm"></div>
+    </div>
+
+    <!-- Success section (hidden initially) -->
+    <div id="success-section" class="hidden mb-6">
+      <div class="p-4 rounded-xl" style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2);">
+        <div class="flex items-center gap-2 mb-3">
+          <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span class="font-semibold text-emerald-400">Setup Complete!</span>
+        </div>
+        <div class="space-y-2">
+          <div>
+            <span class="text-xs text-slate-500">Local URL</span>
+            <div id="local-url" class="text-sm text-indigo-400 font-mono"></div>
+          </div>
+          <div id="ngrok-url-section" class="hidden">
+            <span class="text-xs text-slate-500">Public URL (Ngrok)</span>
+            <div id="ngrok-url" class="text-sm text-emerald-400 font-mono"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <button id="start-btn" onclick="startProvision()" class="btn-primary w-full py-3 flex items-center justify-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+      </svg>
+      Start Provisioning
+    </button>
+
+    <a id="dashboard-btn" href="/dashboard" class="hidden btn-primary w-full py-3 flex items-center justify-center gap-2 mt-3 no-underline">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+      </svg>
+      Go to Dashboard
+    </a>
+  </div>
+</div>
+
+<script>
+  function copyCmd() {
+    const text = document.getElementById('nmcli-cmd').textContent;
+    navigator.clipboard.writeText(text).then(() => showToast('Command copied!', 'success'));
+  }
+
+  function startProvision() {
+    document.getElementById('start-btn').classList.add('hidden');
+    document.getElementById('progress-container').classList.remove('hidden');
+    document.getElementById('provision-title').textContent = 'Provisioning...';
+    document.getElementById('provision-desc').textContent = 'Please wait while Auto-Switch initializes.';
+
+    const source = new EventSource('/wizard/provision');
+    const fill = document.getElementById('progress-fill');
+    const label = document.getElementById('progress-label');
+    const pct = document.getElementById('progress-pct');
+    const log = document.getElementById('step-log');
+
+    source.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+
+      if (data.error) {
+        label.textContent = 'Error: ' + data.error;
+        label.classList.add('text-red-400');
+        source.close();
+        return;
+      }
+
+      const percent = Math.round((data.step / data.total) * 100);
+      fill.style.width = percent + '%';
+      pct.textContent = percent + '%';
+      label.textContent = data.message;
+
+      // Add to log
+      const entry = document.createElement('div');
+      entry.className = 'flex items-center gap-2 text-slate-400';
+      entry.innerHTML = `
+        <svg class="w-4 h-4 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+        <span>${data.message}</span>
+      `;
+      log.appendChild(entry);
+
+      if (data.done) {
+        source.close();
+        document.getElementById('provision-title').textContent = 'All Done! 🎉';
+        document.getElementById('provision-desc').textContent = '';
+        document.getElementById('success-section').classList.remove('hidden');
+
+        const localUrl = data.url || window.location.origin;
+        document.getElementById('local-url').textContent = localUrl;
+        document.getElementById('local-url').closest('div').querySelector('a') || (() => {
+          const link = document.createElement('a');
+          link.href = localUrl;
+          link.textContent = localUrl;
+          link.className = 'text-sm text-indigo-400 font-mono';
+        })();
+        document.getElementById('local-url').innerHTML = `<a href="${localUrl}" class="hover:underline">${localUrl}</a>`;
+
+        document.getElementById('dashboard-btn').classList.remove('hidden');
+
+        setTimeout(() => {
+          window.location.href = '/dashboard';
+        }, 3000);
+      }
+    };
+
+    source.onerror = () => {
+      source.close();
+      label.textContent = 'Connection error. Please refresh and try again.';
+    };
+  }
+</script>
+{% endblock %}

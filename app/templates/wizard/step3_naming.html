@@ -1,0 +1,95 @@
+{% set show_sidebar = false %}
+{% extends "base.html" %}
+
+{% block title %}Setup — Name Your Appliances{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-lg mx-auto">
+  <!-- Progress -->
+  <div class="mb-8">
+    <div class="flex items-center justify-between mb-3">
+      {% for i in range(1, 5) %}
+      <div class="flex items-center {% if not loop.last %}flex-1{% endif %}">
+        <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold"
+          style="{% if i < 3 %}background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;{% elif i==3 %}background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;box-shadow:0 0 16px rgba(99,102,241,0.5);{% else %}background:rgba(30,41,59,0.8);border:1px solid rgba(255,255,255,0.08);color:#64748b;{% endif %}">
+          {% if i < 3 %}
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+          </svg>
+          {% else %}{{ i }}{% endif %}
+        </div>
+        {% if not loop.last %}
+        <div class="flex-1 h-0.5 mx-2" style="background: rgba(99,102,241, {% if i < 3 %}0.5{% else %}0.15{% endif %});"></div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="flex justify-between text-xs px-1">
+      <span class="text-slate-500">Wi-Fi</span>
+      <span class="text-slate-500">Channels</span>
+      <span class="text-indigo-400 font-medium">Naming</span>
+      <span class="text-slate-500">Provision</span>
+    </div>
+  </div>
+
+  <div class="glass-card p-8">
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center"
+           style="background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.2)); border: 1px solid rgba(99,102,241,0.3);">
+        <svg class="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-white mb-2">Name Your Appliances</h1>
+      <p class="text-slate-400 text-sm">Give each relay channel a descriptive name.</p>
+    </div>
+
+    <form action="/wizard/step3" method="post" class="space-y-4">
+      {% for ch in channels %}
+      <div class="flex items-center gap-3">
+        <!-- Channel badge -->
+        <div class="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold text-indigo-400"
+             style="background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2);">
+          {{ ch.number }}
+        </div>
+        <!-- Input -->
+        <div class="flex-1">
+          <input
+            id="name_{{ ch.number }}"
+            name="name_{{ ch.number }}"
+            type="text"
+            value="{{ ch.name }}"
+            placeholder="e.g. Living Room Light"
+            maxlength="128"
+            required
+            class="form-input"
+          />
+        </div>
+        <!-- Pin label -->
+        <div class="flex-shrink-0 px-2 py-1 rounded-lg text-xs font-mono text-slate-500"
+             style="background: rgba(30,41,59,0.8); border: 1px solid rgba(255,255,255,0.06);">
+          GPIO{{ ch.pin }}
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="pt-2">
+        <button type="submit" class="btn-primary w-full py-3 flex items-center justify-center gap-2">
+          Continue to Provisioning
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+    </form>
+
+    <a href="/wizard/step2" class="flex items-center justify-center gap-1 mt-4 text-sm text-slate-500 hover:text-slate-300 transition-colors">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+      </svg>
+      Back
+    </a>
+  </div>
+</div>
+{% endblock %}

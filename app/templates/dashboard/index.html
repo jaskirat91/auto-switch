@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}Control Panel{% endblock %}
+
+{% block content %}
+<div class="p-6 lg:p-8">
+  <!-- Page Header -->
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Control Panel</h1>
+      <p class="text-slate-400 text-sm mt-1">Manage your relay channels in real-time</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <!-- Live indicator -->
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium"
+           style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2);">
+        <span class="status-dot on"></span>
+        <span class="text-emerald-400">Live</span>
+      </div>
+      <!-- Login button (if not logged in) -->
+      <button id="login-toggle-btn" onclick="toggleLoginModal()"
+              class="btn-ghost text-xs px-3 py-1.5" id="auth-btn">
+        🔐 Login
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats row -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="glass-card p-4">
+      <div class="text-xs text-slate-500 mb-1">Total Channels</div>
+      <div class="text-2xl font-bold text-white">{{ appliances|length }}</div>
+    </div>
+    <div class="glass-card p-4">
+      <div class="text-xs text-slate-500 mb-1">Active (ON)</div>
+      <div class="text-2xl font-bold text-indigo-400" id="stat-on">{{ appliances|selectattr('current_state')|list|length }}</div>
+    </div>
+    <div class="glass-card p-4">
+      <div class="text-xs text-slate-500 mb-1">Local IP</div>
+      <div class="text-sm font-mono font-semibold text-slate-300">{{ local_ip }}</div>
+    </div>
+    <div class="glass-card p-4">
+      <div class="text-xs text-slate-500 mb-1">Public URL</div>
+      <div class="text-xs font-mono text-slate-400 truncate">
+        {% if ngrok_url %}
+        <a href="{{ ngrok_url }}" target="_blank" class="text-indigo-400 hover:underline">{{ ngrok_url }}</a>
+        {% else %}
+        <span class="text-slate-600">Not configured</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Relay Grid -->
+  <div id="relay-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+       hx-get="/api/appliances/status"
+       hx-trigger="every 4s"
+       hx-swap="none"
+       hx-on::after-request="updateStatuses(event)">
+    {% for ap in appliances %}
+    <div class="relay-card p-5 {% if ap.current_state %}on{% endif %}"
+         id="card-{{ ap.id }}"
+         data-id="{{ ap.id }}"
+         data-state="{{ 'on' if ap.current_state else 'off' }}">
+
+      <!-- Channel badge + state -->
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-indigo-300"
+               style="background: rgba(99,102,241,0.15);">
+            {{ ap.channel_number }}
+          </div>
+          <span class="text-xs font-mono text-slate-500">GPIO{{ ap.gpio_pin }}</span>
+        </div>
+        <span class="status-dot {{ 'on' if ap.current_state else 'off' }}" id="dot-{{ ap.id }}"></span>
+      </div>
+
+      <!-- Appliance name -->
+      <h3 class="text-base font-semibold text-white mb-1 truncate" id="name-{{ ap.id }}">{{ ap.name }}</h3>
+      <p class="text-xs text-slate-500 mb-5" id="state-label-{{ ap.id }}">
+        {{ 'ON — Relay energised' if ap.current_state else 'OFF — Relay open' }}
+      </p>
+
+      <!-- Toggle switch -->
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-medium {{ 'text-indigo-400' if ap.current_state else 'text-slate-500' }}" id="toggle-label-{{ ap.id }}">
+          {{ 'Active' if ap.current_state else 'Inactive' }}
+        </span>
+        <label class="toggle-switch">
+          <input type="checkbox"
+                 id="toggle-{{ ap.id }}"
+                 {{ 'checked' if ap.current_state else '' }}
+                 {{ 'disabled' if not ap.is_active else '' }}
+                 onchange="toggleAppliance({{ ap.id }}, this)" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      {% if not ap.is_active %}
+      <div class="mt-3 text-xs text-slate-600 text-center">Channel disabled in Settings</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Empty state -->
+  {% if not appliances %}
+  <div class="text-center py-24">
+    <div class="text-slate-600 text-6xl mb-4">⚡</div>
+    <h3 class="text-lg font-semibold text-slate-400">No channels configured</h3>
+    <p class="text-slate-600 text-sm mt-2">Complete the setup wizard to configure your relay channels.</p>
+    <a href="/wizard/step1" class="inline-block mt-6 btn-primary px-6 py-2">Start Setup Wizard</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Login Modal -->
+<div id="login-modal" class="hidden fixed inset-0 flex items-center justify-center z-50"
+     style="background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);">
+  <div class="glass-card p-8 w-full max-w-sm mx-4">
+    <h2 class="text-xl font-bold text-white mb-6 text-center">Admin Login</h2>
+    <form onsubmit="doLogin(event)" class="space-y-4">
+      <input id="login-user" type="text" placeholder="Username" value="admin" class="form-input" />
+      <input id="login-pass" type="password" placeholder="Password" class="form-input" />
+      <div id="login-error" class="text-red-400 text-sm hidden"></div>
+      <button type="submit" class="btn-primary w-full py-2.5">Login</button>
+    </form>
+    <button onclick="toggleLoginModal()" class="w-full mt-3 text-sm text-slate-500 hover:text-slate-300 transition-colors">Cancel</button>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let authToken = localStorage.getItem('auth_token') || '';
+
+  function toggleLoginModal() {
+    const modal = document.getElementById('login-modal');
+    modal.classList.toggle('hidden');
+  }
+
+  async function doLogin(e) {
+    e.preventDefault();
+    const username = document.getElementById('login-user').value;
+    const password = document.getElementById('login-pass').value;
+    const errEl = document.getElementById('login-error');
+
+    try {
+      const res = await fetch('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!res.ok) {
+        errEl.textContent = 'Invalid credentials. Try again.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const data = await res.json();
+      authToken = data.access_token;
+      localStorage.setItem('auth_token', authToken);
+      document.getElementById('auth-btn').textContent = '✓ Logged In';
+      document.getElementById('auth-btn').style.color = '#10b981';
+      toggleLoginModal();
+      showToast('Logged in successfully!', 'success');
+    } catch {
+      errEl.textContent = 'Server error. Check connection.';
+      errEl.classList.remove('hidden');
+    }
+  }
+
+  async function toggleAppliance(id, checkbox) {
+    if (!authToken) {
+      checkbox.checked = !checkbox.checked; // Revert visual change
+      toggleLoginModal();
+      showToast('Please login to control relays', 'info');
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/appliances/${id}/toggle`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + authToken },
+      });
+
+      if (!res.ok) {
+        checkbox.checked = !checkbox.checked;
+        showToast('Control failed. Check auth.', 'error');
+        return;
+      }
+
+      const data = await res.json();
+      updateCardState(id, data.current_state);
+      showToast(data.message, 'success');
+    } catch {
+      checkbox.checked = !checkbox.checked;
+      showToast('Network error', 'error');
+    }
+  }
+
+  function updateCardState(id, isOn) {
+    const card = document.getElementById(`card-${id}`);
+    const dot = document.getElementById(`dot-${id}`);
+    const label = document.getElementById(`toggle-label-${id}`);
+    const stateLabel = document.getElementById(`state-label-${id}`);
+    const checkbox = document.getElementById(`toggle-${id}`);
+
+    if (card) {
+      card.classList.toggle('on', isOn);
+      card.dataset.state = isOn ? 'on' : 'off';
+    }
+    if (dot) { dot.className = `status-dot ${isOn ? 'on' : 'off'}`; }
+    if (label) {
+      label.textContent = isOn ? 'Active' : 'Inactive';
+      label.className = `text-xs font-medium ${isOn ? 'text-indigo-400' : 'text-slate-500'}`;
+    }
+    if (stateLabel) {
+      stateLabel.textContent = isOn ? 'ON — Relay energised' : 'OFF — Relay open';
+    }
+    if (checkbox) { checkbox.checked = isOn; }
+
+    // Update stats
+    const onCount = document.querySelectorAll('.relay-card.on').length;
+    const statEl = document.getElementById('stat-on');
+    if (statEl) statEl.textContent = onCount;
+  }
+
+  // HTMX polling callback — silently update states
+  function updateStatuses(event) {
+    try {
+      const data = JSON.parse(event.detail.xhr.responseText);
+      data.forEach(ap => updateCardState(ap.id, ap.current_state));
+    } catch { /* silently ignore parse errors */ }
+  }
+
+  // Show login button state on load
+  if (authToken) {
+    const btn = document.getElementById('auth-btn');
+    if (btn) { btn.textContent = '✓ Logged In'; btn.style.color = '#10b981'; }
+  }
+</script>
+{% endblock %}

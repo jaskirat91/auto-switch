@@ -1,0 +1,43 @@
+[Unit]
+Description=Auto-Switch 8-Channel Relay Controller
+Documentation=https://github.com/yourusername/auto-switch
+After=network-online.target
+Wants=network-online.target
+# Ensure GPIO is accessible before starting
+After=dev-gpiomem.device
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+
+# Working directory — adjust to your installation path
+WorkingDirectory=/home/pi/auto-switch
+
+# Full path to uvicorn inside the virtual environment
+ExecStart=/home/pi/auto-switch/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+# Graceful restart on failure (5s delay to avoid rapid restart loops)
+Restart=on-failure
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+# Logging — view with: journalctl -u auto-switch -f
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=auto-switch
+
+# Environment
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/home/pi/auto-switch/.env
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/pi/auto-switch/data
+# GPIO access requires supplementary groups
+SupplementaryGroups=gpio i2c spi
+
+[Install]
+WantedBy=multi-user.target

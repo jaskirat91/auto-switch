@@ -1,0 +1,26 @@
+# ── Core Framework ────────────────────────────────────────────────────────────
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+jinja2>=3.1.4
+python-multipart>=0.0.9
+
+# ── Settings ──────────────────────────────────────────────────────────────────
+pydantic-settings>=2.2.1
+
+# ── Database ──────────────────────────────────────────────────────────────────
+sqlalchemy>=2.0.30
+
+# ── Authentication ────────────────────────────────────────────────────────────
+python-jose[cryptography]>=3.3.0
+bcrypt>=4.1.3
+
+# ── Scheduling ────────────────────────────────────────────────────────────────
+apscheduler>=3.10.4
+
+# ── Public Tunnel ─────────────────────────────────────────────────────────────
+pyngrok>=7.1.6
+
+# ── GPIO (Raspberry Pi only — skipped on non-ARM) ────────────────────────────
+# These are conditional; on non-Pi hardware, set MOCK_GPIO=true in .env
+# RPi.GPIO>=0.7.1
+# gpiozero>=2.0.1

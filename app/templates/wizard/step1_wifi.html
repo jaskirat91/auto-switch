@@ -1,0 +1,127 @@
+{% set show_sidebar = false %}
+{% extends "base.html" %}
+
+{% block title %}Setup — Wi-Fi Configuration{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-lg mx-auto">
+  <!-- Wizard progress indicator -->
+  <div class="mb-8">
+    <div class="flex items-center justify-between mb-3">
+      {% for i in range(1, 5) %}
+      <div class="flex items-center {% if not loop.last %}flex-1{% endif %}">
+        <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300
+          {% if i == 1 %}text-white shadow-lg{% else %}text-slate-500{% endif %}"
+          style="{% if i == 1 %}background: linear-gradient(135deg, #6366f1, #4f46e5); box-shadow: 0 0 16px rgba(99,102,241,0.5);{% else %}background: rgba(30,41,59,0.8); border: 1px solid rgba(255,255,255,0.08);{% endif %}">
+          {{ i }}
+        </div>
+        {% if not loop.last %}
+        <div class="flex-1 h-0.5 mx-2" style="background: rgba(99,102,241, {% if i < 1 %}0.5{% else %}0.15{% endif %});"></div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="flex justify-between text-xs text-slate-500 px-1">
+      <span class="text-indigo-400 font-medium">Wi-Fi</span>
+      <span>Channels</span>
+      <span>Naming</span>
+      <span>Provision</span>
+    </div>
+  </div>
+
+  <!-- Card -->
+  <div class="glass-card p-8">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center"
+           style="background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.2)); border: 1px solid rgba(99,102,241,0.3);">
+        <svg class="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.143 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-white mb-2">Wi-Fi Configuration</h1>
+      <p class="text-slate-400 text-sm leading-relaxed">
+        Enter your Wi-Fi credentials. A connection command will be generated
+        for you to run on the Raspberry Pi.
+      </p>
+    </div>
+
+    <!-- Form -->
+    <form action="/wizard/step1" method="post" class="space-y-5">
+      <div>
+        <label class="block text-sm font-medium text-slate-300 mb-2" for="ssid">
+          Network Name (SSID)
+        </label>
+        <input
+          id="ssid"
+          name="ssid"
+          type="text"
+          placeholder="e.g. MyHomeNetwork"
+          required
+          class="form-input"
+          autocomplete="off"
+        />
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-300 mb-2" for="wifi_password">
+          Wi-Fi Password
+        </label>
+        <div class="relative">
+          <input
+            id="wifi_password"
+            name="password"
+            type="password"
+            placeholder="Enter password"
+            minlength="8"
+            required
+            class="form-input pr-12"
+            autocomplete="off"
+          />
+          <button type="button" onclick="togglePwd()"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors">
+            <svg id="pwd-eye" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Info note -->
+      <div class="flex gap-3 p-4 rounded-xl" style="background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.2);">
+        <svg class="w-5 h-5 text-indigo-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Your credentials are used only to generate an <code class="text-indigo-300">nmcli</code> connection command.
+          The command is displayed in the final step for you to run manually — your password is not stored in plain text after setup.
+        </p>
+      </div>
+
+      <button type="submit" class="btn-primary w-full py-3 flex items-center justify-center gap-2">
+        Continue
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </form>
+  </div>
+
+  <!-- Footer -->
+  <p class="text-center text-xs text-slate-600 mt-6">
+    Auto-Switch Relay Controller · First-Time Setup
+  </p>
+</div>
+
+<script>
+  function togglePwd() {
+    const input = document.getElementById('wifi_password');
+    input.type = input.type === 'password' ? 'text' : 'password';
+  }
+</script>
+{% endblock %}

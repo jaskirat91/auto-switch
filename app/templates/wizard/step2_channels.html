@@ -1,0 +1,104 @@
+{% set show_sidebar = false %}
+{% extends "base.html" %}
+
+{% block title %}Setup — Channel Count{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-lg mx-auto">
+  <!-- Wizard progress -->
+  <div class="mb-8">
+    <div class="flex items-center justify-between mb-3">
+      {% for i in range(1, 5) %}
+      <div class="flex items-center {% if not loop.last %}flex-1{% endif %}">
+        <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all"
+          style="{% if i < 2 %}background: linear-gradient(135deg,#6366f1,#4f46e5); color:#fff;{% elif i == 2 %}background: linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; box-shadow:0 0 16px rgba(99,102,241,0.5);{% else %}background:rgba(30,41,59,0.8); border:1px solid rgba(255,255,255,0.08); color:#64748b;{% endif %}">
+          {% if i < 2 %}
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+          </svg>
+          {% else %}{{ i }}{% endif %}
+        </div>
+        {% if not loop.last %}
+        <div class="flex-1 h-0.5 mx-2" style="background: rgba(99,102,241, {% if i < 2 %}0.5{% else %}0.15{% endif %});"></div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="flex justify-between text-xs px-1">
+      <span class="text-slate-500">Wi-Fi</span>
+      <span class="text-indigo-400 font-medium">Channels</span>
+      <span class="text-slate-500">Naming</span>
+      <span class="text-slate-500">Provision</span>
+    </div>
+  </div>
+
+  <div class="glass-card p-8">
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center"
+           style="background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.2)); border: 1px solid rgba(99,102,241,0.3);">
+        <svg class="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-white mb-2">Active Channels</h1>
+      <p class="text-slate-400 text-sm">How many relay channels will you be using?</p>
+    </div>
+
+    <form action="/wizard/step2" method="post">
+      <!-- Channel grid selector -->
+      <div class="grid grid-cols-4 gap-3 mb-6" id="channel-grid">
+        {% for n in range(1, 9) %}
+        <label class="cursor-pointer">
+          <input type="radio" name="count" value="{{ n }}" class="sr-only peer"
+                 {% if n == current_count %}checked{% endif %} />
+          <div class="channel-btn h-14 rounded-xl flex flex-col items-center justify-center font-bold text-lg transition-all
+                      border border-slate-700 text-slate-400
+                      peer-checked:border-indigo-500 peer-checked:text-white peer-checked:shadow-lg
+                      hover:border-slate-500 hover:text-slate-200"
+               style="background: rgba(30,41,59,0.6);">
+            {{ n }}
+            <span class="text-xs font-normal text-slate-500 peer-checked:text-indigo-300">ch</span>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+
+      <style>
+        input[type=radio]:checked + .channel-btn {
+          background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.15)) !important;
+          border-color: #6366f1 !important;
+          color: #fff !important;
+          box-shadow: 0 0 20px rgba(99,102,241,0.25) !important;
+        }
+      </style>
+
+      <!-- Helpful note -->
+      <div class="flex gap-3 p-4 rounded-xl mb-6" style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2);">
+        <svg class="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          This determines how many GPIO pins will be initialized and how many relay controls appear in the dashboard.
+          You can adjust active channels later in Settings.
+        </p>
+      </div>
+
+      <button type="submit" class="btn-primary w-full py-3 flex items-center justify-center gap-2">
+        Continue
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </form>
+
+    <a href="/wizard/step1" class="flex items-center justify-center gap-1 mt-4 text-sm text-slate-500 hover:text-slate-300 transition-colors">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+      </svg>
+      Back
+    </a>
+  </div>
+</div>
+{% endblock %}
