@@ -13,11 +13,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ApplianceConfig, ScheduleJob
+from app.models import ApplianceConfig, ScheduleJob, User
 from app.schemas import ScheduleCreateRequest, ScheduleResponse, ScheduleToggleRequest
 from app.services.auth_service import get_current_user
 from app.services.scheduler_service import register_job, unregister_job
-from app.models import User
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/schedules", tags=["Schedules"])

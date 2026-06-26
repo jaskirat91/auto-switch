@@ -14,10 +14,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.hardware.gpio_controller import get_gpio_controller
-from app.models import ApplianceConfig
+from app.models import ApplianceConfig, User
 from app.schemas import ApplianceResponse, ApplianceUpdateRequest, ToggleResponse
 from app.services.auth_service import get_current_user
-from app.models import User
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/appliances", tags=["Appliances"])

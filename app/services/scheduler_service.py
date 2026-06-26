@@ -13,7 +13,6 @@ Supports two trigger types:
 
 import logging
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -21,9 +20,6 @@ from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy.orm import Session
 
 from app.models import ApplianceConfig, ScheduleJob
-
-if TYPE_CHECKING:
-    pass
 
 logger = logging.getLogger(__name__)
 
@@ -78,8 +74,6 @@ def _execute_relay_action(job_id: str, appliance_id: int, gpio_pin: int, action:
             db.commit()
 
         # Update last_run_at on the job
-        job_row = db.query(ScheduleJob).filter(ScheduleJob.job_id == job_id).first()
-        # job_id is a property, filter by numeric id
         numeric_id = int(job_id.replace("schedule_", ""))
         job_row = db.query(ScheduleJob).filter(ScheduleJob.id == numeric_id).first()
         if job_row:
